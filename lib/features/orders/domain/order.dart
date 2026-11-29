@@ -54,6 +54,15 @@ class CheckoutOrder {
   factory CheckoutOrder.fromJson(Map<String, dynamic> json) {
     final checkout = json['checkout'] as Map<String, dynamic>?;
     final url = checkout?['checkoutUrl'] as String?;
-    return CheckoutOrder(order: Order.fromJson(json), checkoutUrl: url == null ? null : Uri.parse(url));
+    return CheckoutOrder(order: Order.fromJson(json), checkoutUrl: safeCheckoutUrl(url));
+  }
+
+  /// La app abre este enlace en el navegador: solo se acepta el checkout de Wompi por https. Cualquier otro
+  /// esquema (javascript:, intent:, http) u otro host se descarta, aunque lo mande el servidor.
+  static Uri? safeCheckoutUrl(String? url) {
+    if (url == null) return null;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host != 'checkout.wompi.co') return null;
+    return uri;
   }
 }
