@@ -98,4 +98,18 @@ void main() {
 
     expect(orders.map((o) => o.status), [OrderStatus.approved, OrderStatus.expired]);
   });
+
+  // Auditoría de seguridad (2026-11-28): la app solo abre el checkout de Wompi por https.
+  test('descarta un enlace de pago que no es el checkout de Wompi por https', () {
+    for (final url in [
+      'javascript:alert(1)',
+      'intent://x#Intent;end',
+      'http://checkout.wompi.co/p/',
+      'https://wompi.co.evil.com/p/',
+      'https://evil.com/?checkout.wompi.co',
+    ]) {
+      expect(CheckoutOrder.safeCheckoutUrl(url), isNull, reason: url);
+    }
+    expect(CheckoutOrder.safeCheckoutUrl('https://checkout.wompi.co/p/?reference=r'), isNotNull);
+  });
 }
