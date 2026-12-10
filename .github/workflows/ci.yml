@@ -94,7 +94,6 @@ jobs:
           args: >
             -Dsonar.organization=desparcha2-swnt
             -Dsonar.projectKey=Desparcha2-SWNT_festa-mobile
-            -Dsonar.sources=lib
-            -Dsonar.tests=test
-            -Dsonar.exclusions=**/*.g.dart
+            -Dsonar.exclusions=**/*.g.dart,test/**
+            -Dsonar.coverage.exclusions=test/**
             -Dsonar.dart.lcov.reportPaths=coverage/lcov.info
