@@ -242,7 +242,12 @@ class _Cover extends StatelessWidget {
           if (imageUrl == null)
             placeholder
           else
-            Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
+            Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              semanticLabel: 'Imagen del evento ${event.title}',
+              errorBuilder: (_, _, _) => placeholder,
+            ),
           Positioned(
             left: 16,
             top: 16,

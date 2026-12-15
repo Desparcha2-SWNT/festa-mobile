@@ -182,7 +182,13 @@ class _Cover extends StatelessWidget {
         dimension: _size,
         child: url == null
             ? placeholder
-            : Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder),
+            : Image.network(
+                // Miniatura decorativa: el título del plan ya se lee al lado.
+                url!,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
       ),
     );
   }

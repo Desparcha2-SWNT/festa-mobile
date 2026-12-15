@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/design.dart';
 import '../../../app/routes.dart';
 import '../../../core/config/app_version.dart';
+import '../../../core/config/legal_links.dart';
 import '../../../core/network/api_exception.dart';
 import '../../auth/application/session_controller.dart';
 import '../application/profile_providers.dart';
@@ -28,6 +29,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   UserProfile? _saved;
 
   bool _saving = false;
+  bool _deleting = false;
   ApiException? _error;
 
   bool get _dirty =>
@@ -82,6 +84,47 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
     if (confirmed ?? false) await ref.read(sessionControllerProvider.notifier).logout();
+  }
+
+  /// Derecho de supresión (Ley 1581): borra la cuenta en el servidor. Pide confirmación porque no se puede deshacer.
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar tu cuenta?'),
+        content: const Text(
+          'Se borran tu cuenta y tus datos personales, y se cancelan tus asistencias. No se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('profile.delete.cancel'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('profile.delete.confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: FestaColors.error,
+              foregroundColor: FestaColors.textOnInverse,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar mi cuenta'),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionControllerProvider.notifier).deleteAccount();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
   }
 
   @override
@@ -219,8 +262,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(height: FestaSpace.sm),
         OutlinedButton(
           key: const Key('profile.logout'),
-          onPressed: _saving ? null : _confirmLogout,
+          onPressed: _saving || _deleting ? null : _confirmLogout,
           child: const Text('Cerrar sesión'),
+        ),
+        const SizedBox(height: FestaSpace.xl),
+        Text('Tus datos', style: theme.textTheme.titleMedium),
+        const LegalLinksRow(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const Key('profile.delete'),
+            style: TextButton.styleFrom(foregroundColor: FestaColors.textError),
+            onPressed: _saving || _deleting ? null : _confirmDeleteAccount,
+            child: Text(_deleting ? 'Eliminando tu cuenta...' : 'Eliminar mi cuenta'),
+          ),
         ),
         const SizedBox(height: FestaSpace.lg),
         // Si no se puede leer la versión (por ejemplo, sin el plugin de la plataforma), no se muestra nada.

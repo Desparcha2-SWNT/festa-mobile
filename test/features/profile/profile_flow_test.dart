@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:festa/app/festa_app.dart';
 import 'package:festa/core/config/app_version.dart';
+import 'package:festa/core/network/api_exception.dart';
+import 'package:festa/features/auth/data/account_api.dart';
 import 'package:festa/features/auth/application/auth_providers.dart';
 import 'package:festa/features/auth/application/session_controller.dart';
 import 'package:festa/features/location/application/location_providers.dart';
@@ -16,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../support/fakes.dart';
+
+class _MockAccountApi extends Mock implements AccountApi {}
 
 void main() {
   late MockAuthApi authApi;
@@ -188,6 +192,59 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
+  });
+
+  testWidgets('«Eliminar mi cuenta» pide confirmación, borra la cuenta y cierra la sesión (Ley 1581)', (tester) async {
+    stubProfile();
+    when(() => authApi.logout(any())).thenAnswer((_) async {});
+    final accountApi = _MockAccountApi();
+    when(accountApi.deleteMe).thenAnswer((_) async {});
+    await openProfile(tester, extraOverrides: [accountApiProvider.overrideWithValue(accountApi)]);
+
+    final delete = find.byKey(const Key('profile.delete'));
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar tu cuenta?'), findsOneWidget);
+
+    // Cancelar no borra nada.
+    await tester.tap(find.byKey(const Key('profile.delete.cancel')));
+    await tester.pumpAndSettle();
+    verifyNever(accountApi.deleteMe);
+
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile.delete.confirm')));
+    await tester.pumpAndSettle();
+
+    verify(accountApi.deleteMe).called(1);
+    expect(find.text('Iniciar sesión'), findsOneWidget);
+  });
+
+  testWidgets('si el servidor no borra la cuenta, la sesión sigue abierta y se muestra el error', (tester) async {
+    stubProfile();
+    final accountApi = _MockAccountApi();
+    when(accountApi.deleteMe).thenThrow(const ApiException(code: ApiException.networkError, message: 'Sin conexión.'));
+    await openProfile(tester, extraOverrides: [accountApiProvider.overrideWithValue(accountApi)]);
+
+    final delete = find.byKey(const Key('profile.delete'));
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile.delete.confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sin conexión.'), findsOneWidget);
+    expect(find.byKey(const Key('profile.name')), findsOneWidget);
+    verifyNever(() => authApi.logout(any()));
+  });
+
+  testWidgets('«Mi perfil» enlaza la política de privacidad y los términos', (tester) async {
+    stubProfile();
+    await openProfile(tester);
+
+    expect(find.byKey(const Key('legal.privacy')), findsOneWidget);
+    expect(find.byKey(const Key('legal.terms')), findsOneWidget);
   });
 
   testWidgets('si la sesión cambia mientras se guarda, no escribe las preferencias en la cuenta nueva', (tester) async {

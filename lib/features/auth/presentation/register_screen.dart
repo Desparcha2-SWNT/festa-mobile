@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/design.dart';
 import '../../../app/routes.dart';
+import '../../../core/config/legal_links.dart';
 import '../../../core/network/api_exception.dart';
 import '../../location/domain/geo_point.dart';
 import '../../merchant/domain/merchant_profile.dart';
@@ -16,7 +17,9 @@ import 'widgets/password_field.dart';
 const _privacyRequired = 'Debes autorizar el tratamiento de tus datos personales para registrarte.';
 const _privacyText =
     'Autorizo el tratamiento de mis datos personales según la Política de privacidad de Festa '
-    '(versión 1.0). Puedo conocerlos, actualizarlos y suprimirlos cuando quiera.';
+    '(versión 1.1). Puedo conocerlos, actualizarlos y suprimirlos cuando quiera.';
+const _termsRequired = 'Debes ser mayor de 18 años y aceptar los Términos y condiciones para registrarte.';
+const _termsText = 'Soy mayor de 18 años y acepto los Términos y condiciones de Festa.';
 
 /// Pantalla de registro. Persona = 1 pantalla. Comercio = asistente de 3 pasos.
 /// SCRUM-50: registro con correo y contraseña. SCRUM-126: exige la autorización de datos.
@@ -36,6 +39,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
   bool _acceptedPrivacy = false;
+  bool _acceptedTerms = false;
 
   // Paso 2 (comercio)
   final _address = TextEditingController();
@@ -239,6 +243,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 enabled: !_submitting,
                 onChanged: (v) => setState(() => _acceptedPrivacy = v),
               ),
+              _PrivacyCheckbox(
+                key: const Key('register.terms'),
+                checkboxKey: const Key('register.termsCheckbox'),
+                text: _termsText,
+                requiredMessage: _termsRequired,
+                value: _acceptedTerms,
+                enabled: !_submitting,
+                onChanged: (v) => setState(() => _acceptedTerms = v),
+              ),
+              const LegalLinksRow(),
               if (_error?.message != null) ...[
                 const SizedBox(height: 12),
                 _ErrorBanner(message: _error!.fieldErrors['acceptedPrivacyPolicy'] ?? _error!.message),
@@ -331,6 +345,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 enabled: !_submitting,
                 onChanged: (v) => setState(() => _acceptedPrivacy = v),
               ),
+              _PrivacyCheckbox(
+                key: const Key('register.terms'),
+                checkboxKey: const Key('register.termsCheckbox'),
+                text: _termsText,
+                requiredMessage: _termsRequired,
+                value: _acceptedTerms,
+                enabled: !_submitting,
+                onChanged: (v) => setState(() => _acceptedTerms = v),
+              ),
+              const LegalLinksRow(),
               const SizedBox(height: 24),
               FilledButton(
                 key: const Key('register.next1'),
@@ -628,7 +652,18 @@ class _ProposalBadge extends StatelessWidget {
 
 /// Checkbox de política de privacidad (Ley 1581 de 2012, SCRUM-126).
 class _PrivacyCheckbox extends StatelessWidget {
-  const _PrivacyCheckbox({super.key, required this.value, required this.onChanged, required this.enabled});
+  const _PrivacyCheckbox({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.enabled,
+    this.checkboxKey = const Key('register.privacyCheckbox'),
+    this.text = _privacyText,
+    this.requiredMessage = _privacyRequired,
+  });
+  final Key checkboxKey;
+  final String text;
+  final String requiredMessage;
   final bool value;
   final ValueChanged<bool> onChanged;
   final bool enabled;
@@ -638,12 +673,12 @@ class _PrivacyCheckbox extends StatelessWidget {
     return FormField<bool>(
       key: key,
       initialValue: value,
-      validator: (v) => v == true ? null : _privacyRequired,
+      validator: (v) => v == true ? null : requiredMessage,
       builder: (field) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CheckboxListTile(
-            key: const Key('register.privacyCheckbox'),
+            key: checkboxKey,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: value,
@@ -653,7 +688,7 @@ class _PrivacyCheckbox extends StatelessWidget {
                     field.didChange(v ?? false);
                   }
                 : null,
-            title: const Text(_privacyText, style: TextStyle(fontSize: 13)),
+            title: Text(text, style: const TextStyle(fontSize: 13)),
           ),
           if (field.hasError) Text(field.errorText!, style: const TextStyle(color: FestaColors.error, fontSize: 12)),
         ],
