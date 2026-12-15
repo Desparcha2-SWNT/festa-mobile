@@ -317,6 +317,42 @@ void main() {
     );
   });
 
+  testWidgets('el registro no se envía sin confirmar la mayoría de edad y aceptar los términos', (tester) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.text('¿No tienes cuenta? Regístrate'));
+    await tester.tap(find.text('¿No tienes cuenta? Regístrate'));
+    await tester.pumpAndSettle();
+
+    await _fillRegister(tester, acceptTerms: false);
+    await tester.ensureVisible(find.byKey(const Key('register.submit')));
+    await tester.tap(find.byKey(const Key('register.submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Debes ser mayor de 18 años y aceptar los Términos y condiciones para registrarte.'),
+      findsOneWidget,
+    );
+    verifyNever(
+      () => api.register(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+        displayName: any(named: 'displayName'),
+        accountType: any(named: 'accountType'),
+        acceptedPrivacyPolicy: any(named: 'acceptedPrivacyPolicy'),
+      ),
+    );
+  });
+
+  testWidgets('el registro deja leer la política y los términos antes de aceptarlos', (tester) async {
+    await pumpApp(tester);
+    await tester.ensureVisible(find.text('¿No tienes cuenta? Regístrate'));
+    await tester.tap(find.text('¿No tienes cuenta? Regístrate'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('legal.privacy')), findsOneWidget);
+    expect(find.byKey(const Key('legal.terms')), findsOneWidget);
+  });
+
   Future<void> fillMerchantWizard(WidgetTester tester) async {
     await pumpApp(tester);
     await tester.ensureVisible(find.text('¿No tienes cuenta? Regístrate'));
@@ -402,7 +438,7 @@ void main() {
   });
 }
 
-Future<void> _fillRegister(WidgetTester tester, {bool acceptPrivacy = true}) async {
+Future<void> _fillRegister(WidgetTester tester, {bool acceptPrivacy = true, bool acceptTerms = true}) async {
   await tester.enterText(find.byKey(const Key('register.name')), 'Ana');
   await tester.enterText(find.byKey(const Key('register.email')), 'ana@escuelaing.edu.co');
   await tester.enterText(find.byKey(const Key('register.password')), 'festa123');
@@ -410,6 +446,11 @@ Future<void> _fillRegister(WidgetTester tester, {bool acceptPrivacy = true}) asy
   if (acceptPrivacy) {
     await tester.ensureVisible(find.byKey(const Key('register.privacyCheckbox')));
     await tester.tap(find.byKey(const Key('register.privacyCheckbox')));
+    await tester.pump();
+  }
+  if (acceptTerms) {
+    await tester.ensureVisible(find.byKey(const Key('register.termsCheckbox')));
+    await tester.tap(find.byKey(const Key('register.termsCheckbox')));
     await tester.pump();
   }
 }
