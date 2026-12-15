@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/http_providers.dart';
+import '../data/account_api.dart';
 import '../data/auth_api.dart';
 import '../data/auth_repository.dart';
 import '../data/token_storage.dart';
@@ -14,3 +15,6 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   ref.onDispose(repository.dispose);
   return repository;
 });
+
+/// Operaciones de la cuenta propia que exigen sesión (eliminar la cuenta).
+final accountApiProvider = Provider<AccountApi>((ref) => AccountApi(ref.watch(authenticatedDioProvider)));

@@ -102,6 +102,15 @@ class SessionController extends AsyncNotifier<Account?> {
     await _clearPasses(passesCache, accountId);
   }
 
+  /// Elimina la cuenta en auth-service y luego cierra la sesión en el dispositivo como [logout].
+  ///
+  /// Si el servidor rechaza el borrado (sin red, por ejemplo) lanza [ApiException] y la sesión sigue abierta:
+  /// no se le hace creer a la persona que su cuenta se borró.
+  Future<void> deleteAccount() async {
+    await ref.read(accountApiProvider).deleteMe();
+    await logout();
+  }
+
   static const _clearTimeout = Duration(seconds: 3);
 
   static Future<void> _clearPasses(PassesCache cache, String accountId) async {
