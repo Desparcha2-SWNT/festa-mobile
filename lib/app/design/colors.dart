@@ -30,7 +30,7 @@ abstract final class FestaPalette {
   static const green600 = Color(0xFF1E9E5A);
   // Verde para texto: 6,1:1 sobre blanco (AA). El green600 queda para iconos y fondos (3,4:1).
   static const green700 = Color(0xFF15703F);
-  static const red600 = Color(0xFFD64545);
+  static const red600 = Color(0xFFB42318); // AA: 6,57:1 sobre blanco y 5,41:1 sobre red100
   static const amber700 = Color(0xFFB7791F);
   static const red100 = Color(0xFFFBE4E1);
 }
